@@ -18,6 +18,16 @@ sys.path.insert(0, str(ROOT / "src"))
 import cctv_analysis as ca  # noqa: E402
 import cctv_charts as cc  # noqa: E402
 import cctv_names as cn  # noqa: E402
+import importlib  # noqa: E402
+
+for _m in (cc, cn):          # Streamlit Cloud can keep an old copy of an imported file in memory after a push; reload it
+    importlib.reload(_m)
+
+
+if not hasattr(cc, "add_hr"):
+    st.error("src/cctv_charts.py on GitHub is an older version than app/streamlit_app.py (it has no add_hr). "
+             "Replace src/cctv_charts.py with the latest file, push, then reboot the app.")
+    st.stop()
 
 DATA = Path(os.environ.get("CCTV_DATA", ROOT / "data"))
 EXAMPLES = ROOT / "app" / "assets" / "examples"
