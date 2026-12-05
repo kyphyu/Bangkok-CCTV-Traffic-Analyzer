@@ -95,7 +95,7 @@ def guide():
 
 PAGES = ["Overview", "Traffic Map", "Districts", "Camera Explorer", "Can You Trust This?"]
 page = st.sidebar.radio("Go to", PAGES)
-st.sidebar.caption(f"Based on {PERIOD}, 100 cameras, 06:00-20:59. It was a rainy week, so this is a typical week, not live traffic.")
+st.sidebar.caption(f"Based on {PERIOD}, 100 cameras, 06:00-20:59. It rained a little on every day (heaviest Fri-Sat), so this is one week's pattern, not live traffic.")
 
 
 # ----------------------------------------------------------------------------- pages
@@ -124,8 +124,8 @@ if page == "Overview":
                 if eff["ci_low"] < 0 < eff["ci_high"] else "Rainy hours had {m:+.0f}% vehicles than dry ones.").format(lo=eff["ci_low"], hi=eff["ci_high"], m=eff["effect_pct"])
     cards = [
         ("Rush hours are sharp", f"On the typical road the busiest weekday hour has about {summ['peak_ratio'].median():.1f}x the vehicles of a normal hour; the sharpest roads reach {summ['peak_ratio'].max():.1f}x.", "Solid"),
-        ("Weekends are lighter, but not everywhere", f"Overall weekend traffic is {summ['weekend_ratio'].median():.0%} of weekday traffic. It drops most on road {int(quiet.camera_id)} ({quiet.weekend_ratio:.0%}) and hardly at all on road {int(steady.camera_id)} ({steady.weekend_ratio:.0%}). Saturday was also very rainy, so weekend and weather are mixed.", "Solid, with a caveat"),
-        ("Rain and traffic", rain_txt + " Rain was too tangled with day and time (1-3 pm was almost always wet) for a firmer answer.", "Unclear"),
+        ("Weekends are lighter, but not everywhere", f"Overall weekend traffic is {summ['weekend_ratio'].median():.0%} of weekday traffic. It drops most on road {int(quiet.camera_id)} ({quiet.weekend_ratio:.0%}) and hardly at all on road {int(steady.camera_id)} ({steady.weekend_ratio:.0%}). Saturday was also one of the wettest days, so weekend and weather are mixed.", "Solid, with a caveat"),
+        ("Rain and traffic", rain_txt + " Only about 1 hour in 5 had real rain (1 mm or more), mostly around midday, and it fell on just a few days (Friday and Saturday most), so rain and day of the week are mixed together. One week is too short for a firmer answer.", "Unclear"),
         ("Motorcycles at rush hour", f"Motorcycles are {rush['median_diff_points']:+.1f} points of the vehicles at rush hours compared with midday (higher in {rush['share_of_cameras_higher_at_rush']:.0%} of cameras). The detector misses some motorcycles, so read it as 'at least'.", "Fairly solid"),
     ]
     cols = st.columns(2)

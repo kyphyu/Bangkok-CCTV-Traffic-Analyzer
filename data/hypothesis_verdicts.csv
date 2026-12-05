@@ -1,6 +1,6 @@
-﻿hypothesis,verdict,evidence
+hypothesis,verdict,evidence
 H1 distinct daily-shape clusters,not supported,"best silhouette 0.23, method agreement 0.22: cameras form a spectrum, not groups; we describe them with simple rush/weekend labels"
-H2 rain raises occupancy,unclear: the interval includes no change,"+1.1% (95% interval -6.7 to +7.0); 1-3 pm was almost always wet, so few dry comparison hours; 7 days only"
+H2 rain raises occupancy,unclear: the interval includes no change,"+1.1% (95% interval -6.7 to +7.0); only 20% of hours had 1 mm+ rain, mostly 11:00-15:59, and rain fell mostly on Fri 28 and Sat 29, so rain is mixed with day of week; 7 days only"
 H3 rain lowers motorcycle share,supported,-1.42 points (95% interval -3.42 to -0.01)
 H4a worse at night,unclear: the interval includes no difference,"recall +0.07 (day minus night), 95% interval -0.00 to +0.16; 30 night vs 45 day images"
 H4b worse in rain,unclear: the interval includes no difference,"recall +0.02 (dry minus rainy), 95% interval -0.04 to +0.09; 59 rainy vs 41 dry images"
