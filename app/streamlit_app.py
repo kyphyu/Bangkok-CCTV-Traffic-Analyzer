@@ -102,8 +102,8 @@ if page == "Overview":
 
     st.subheader("The week at a glance")
     idx = ca.citywide_index(ch)
-    st.vega_lite_chart(cc.wide_to_long(idx, "load"), cc.heat_week([d.strftime("%a %d %b") for d in idx.index]), use_container_width=True)
-    st.caption("Each square is the typical camera in that hour. Darker means busier than that road's normal. Hour 06-08 on Thursday is mostly missing from the source data.")
+    st.vega_lite_chart(cc.wide_to_long(idx, "load"), cc.heat_week([d.strftime("%a %d %b") for d in idx.index]), width="stretch")
+    st.caption("Each square is the typical camera in that hour. Darker means busier than that road's normal.")
 
     st.subheader("What we found")
     rush = ca.motorcycle_rush_effect(ch)
@@ -228,7 +228,7 @@ elif page == "Districts":
     long = pd.concat([wk.assign(series="weekday"), we.assign(series="weekend")]).reset_index().rename(columns={"index": "hour"}).dropna(subset=["load"])
     st.markdown("**A typical day**")
     ymax = float(max(2.0, np.ceil(long["load"].max() * 2) / 2)) if len(long) else 2.0
-    st.vega_lite_chart(long[["hour", "series", "load"]], cc.district_profile(ymax), use_container_width=True)
+    st.vega_lite_chart(long[["hour", "series", "load"]], cc.district_profile(ymax), width="stretch")
     st.caption(BUSY_HELP + " The shaded bands are the traffic words (Quiet, Normal, Busy, Very busy). Hover a point for details.")
     guide()
     l, r = st.columns(2)
@@ -236,7 +236,7 @@ elif page == "Districts":
         st.markdown("**What is on the road** (share of detected vehicles)")
         sh = np.array([mix["car_share"].median(), mix["motorcycle_share"].median(), mix["heavy_share"].median()], dtype=float)
         pie, labels = cc.mix_df(*sh)
-        st.vega_lite_chart(pie, cc.mix_pie(labels), use_container_width=True)
+        st.vega_lite_chart(pie, cc.mix_pie(labels), width="stretch")
         st.caption("The detector misses some motorcycles (about 1 in 9), so the motorcycle share is slightly low.")
     with r:
         st.markdown("**Cameras here**")
@@ -268,19 +268,26 @@ elif page == "Camera Explorer":
     lab = day_name(day)
     long = dc[["typical weekday", "typical weekend", "chosen day"]].rename(columns={"chosen day": lab}).stack().rename("vehicles").reset_index()
     long.columns = ["hour", "series", "vehicles"]
-    st.vega_lite_chart(long, cc.camera_curve(lab), use_container_width=True)
+    st.markdown("**Vehicles seen per picture, by hour of day**")
+    st.vega_lite_chart(cc.add_hr(long), cc.camera_curve(lab), width="stretch")
     st.caption("Thick blue line = the day you chose. Grey dashed = a typical weekday, grey dotted = a typical weekend.")
+    st.markdown("**Rain in each hour of the chosen day (mm)**")
     rain = dc[["rain_mm"]].fillna(0).copy()
     rain.index.name = "hour"
     rain = rain.reset_index()
-    st.vega_lite_chart(rain, cc.rain_bars(rain["rain_mm"].max()), use_container_width=True)
-    st.caption("Rain in each hour on the chosen day." + (" No rain recorded this day." if rain["rain_mm"].max() <= 0 else ""))
+    st.vega_lite_chart(cc.add_hr(rain), cc.rain_bars(rain["rain_mm"].max()), width="stretch")
+    if rain["rain_mm"].max() <= 0:
+        st.caption("No rain recorded this day.")
     st.markdown("**How much to trust each hour**")
     strip = ca.reliability_strip(ch_rel, cid, day).rename(columns={"reliability_reason": "reason"})
-    strip.index.name = "hour"
-    strip = strip.reset_index()
-    strip["row"] = "trust"
-    st.vega_lite_chart(strip[["hour", "reliability", "reason", "row"]], cc.reliability_strip(), use_container_width=True)
+    import html as _html
+    blocks = "".join(
+        f"<div title=\"{hhmm(h)} - {_html.escape(str(r.reliability))}: {_html.escape(str(r.reason))}\" style='flex:1;text-align:center;font-size:11px;color:#666'>"
+        f"<div style='height:30px;margin:0 1px;border-radius:4px;background:{ca.RELIABILITY_COLORS.get(r.reliability, '#9c9c9c')}'></div>{h:02d}</div>"
+        for h, r in strip.iterrows())
+    st.markdown(f"<div style='display:flex;margin:0 5px 0 45px'>{blocks}</div>", unsafe_allow_html=True)
+    leg = " ".join(f"<span style='display:inline-block;width:12px;height:12px;border-radius:3px;background:{c}'></span> {n}&nbsp;&nbsp;" for n, c in ca.RELIABILITY_COLORS.items())
+    st.markdown(f"<span style='font-size:13px'>{leg}</span>", unsafe_allow_html=True)
     st.caption("Hover a block to see why. Night and low-light pictures, rain glare and missing pictures lower the trust.")
     c1, c2 = st.columns(2)
     with c1:
@@ -291,23 +298,23 @@ elif page == "Camera Explorer":
     with c2:
         sh = np.array([row.car_share, row.motorcycle_share, row.heavy_share], dtype=float)
         pie, labels = cc.mix_df(*sh)
-        st.vega_lite_chart(pie, cc.mix_pie(labels), use_container_width=True)
+        st.vega_lite_chart(pie, cc.mix_pie(labels), width="stretch")
     ex = {k: EXAMPLES / f"{cid}_{k}.jpg" for k in ("busy", "calm")}
     if any(p.exists() for p in ex.values()):
         st.markdown("**What the camera sees** (boxes = what the detector found: blue cars, orange motorcycles, green buses and trucks)")
         pc = st.columns(2)
         for col, (k, cap) in zip(pc, (("busy", "A busy hour on a typical weekday"), ("calm", "A calm hour on a typical weekday"))):
             if ex[k].exists():
-                col.image(str(ex[k]), caption=cap, use_container_width=True)
+                col.image(str(ex[k]), caption=cap, width="stretch")
 
 else:
     st.title("Can You Trust This?")
     st.write("Short answer: good enough to see patterns, not exact counts. Here is what we measured.")
     acc = optional_csv("accuracy_by_condition.csv")
     c1, c2, c3 = st.columns(3)
-    c1.metric("Real vehicles the detector finds", "about 78%")
-    c2.metric("Detections that are correct", "about 85%")
-    c3.metric("Net count compared with reality", "about 9% low")
+    c1.metric("Real vehicles the detector finds", "≈ 78%")
+    c2.metric("Detections that are correct", "≈ 85%")
+    c3.metric("Net count compared with reality", "≈ 9% low")
     st.caption("Measured on 100 pictures from 20 cameras that were never used for training. The count is low because missed vehicles outnumber false alarms.")
     if acc is not None:
         t = acc.assign(recall=(acc["recall"] * 100).round(0), precision=(acc["precision"] * 100).round(0), count_bias_pct=acc["count_bias_pct"].round(1))
@@ -328,7 +335,7 @@ else:
         st.info("Add data/hypothesis_verdicts.csv (from notebook 09) to show the results of the tests here.")
     st.subheader("Gaps and fixes in the data")
     cov = ca.coverage_matrix(ch)
-    st.vega_lite_chart(cc.wide_to_long(cov, "frames"), cc.heat_coverage([d.strftime("%a %d %b") for d in cov.index]), use_container_width=True)
+    st.vega_lite_chart(cc.wide_to_long(cov, "frames"), cc.heat_coverage([d.strftime("%a %d %b") for d in cov.index]), width="stretch")
     st.caption("Each square is one day and hour. Darker = more usable pictures; white = none. Hover for the number.")
     rep = ca.dropout_report(ch)
     st.markdown("- Thursday 27 Aug 06:00-08:50 is mostly missing from the source.\n- Hour 21 is almost empty, so we use 06:00-20:59.\n"

@@ -17,10 +17,24 @@ def _hour_x(title="Hour of day"):
 BANDS = [("Quiet", 0.0, 0.7, "#cfe2f7"), ("Normal", 0.7, 1.2, "#7fb2e5"), ("Busy", 1.2, 1.6, "#257de0"), ("Very busy", 1.6, 9.0, "#082f6b")]
 
 
-def _hour_ord(title="Hour of day"):
-    """Hours as an ordered category: every bar/block gets a fixed slot, so nothing collapses."""
-    return {"field": "hour", "type": "ordinal", "title": title, "sort": "ascending",
-            "scale": {"domain": HOURS}, "axis": {"labelAngle": 0, "grid": False}}
+HR_LABELS = [f"{h:02d}" for h in HOURS]
+
+
+def add_hr(df):
+    """Add the text column `hr` ('06'...'20'). Bar/heat/strip charts use it as their x so matching is text-to-text (no number-type surprises)."""
+    out = df.copy()
+    out["hr"] = out["hour"].astype(int).map(lambda h: f"{h:02d}")
+    return out
+
+
+ALIGN = {"padding": {"left": 5, "right": 5, "top": 5, "bottom": 5}, "autosize": {"type": "fit", "contains": "padding"},
+         "config": {"axisY": {"minExtent": 40, "maxExtent": 40}}}      # fixed 40 px for the y-axis labels: plot areas start at the same x
+
+
+def _hour_ord(title=None):
+    """Hours as ordered text slots: every bar/block gets a fixed place, so nothing collapses."""
+    return {"field": "hr", "type": "ordinal", "title": title, "sort": HR_LABELS,
+            "scale": {"domain": HR_LABELS, "paddingInner": 0, "paddingOuter": 0}, "axis": {"labelAngle": 0, "grid": False}}
 
 
 def district_profile(ymax=3.0, domain=("weekday", "weekend")):
@@ -59,9 +73,8 @@ def camera_curve(chosen_label: str, ymax=None):
     if ymax:
         ycfg["domain"] = [0, ymax]
     enc = {
-        "x": {"field": "hour", "type": "quantitative", "title": "Hour of day", "scale": {"domain": [6, 20]},
-              "axis": {"values": HOURS, "format": "d", "grid": False}},
-        "y": {"field": "vehicles", "type": "quantitative", "title": "Vehicles seen per picture", "scale": ycfg},
+        "x": _hour_ord(),
+        "y": {"field": "vehicles", "type": "quantitative", "title": None, "scale": ycfg},
         "color": {"field": "series", "type": "nominal", "title": None,
                   "scale": {"domain": domain, "range": ["#8a8a8a", "#a9a9a9", PALETTE["blue"]]}, "legend": {"orient": "top"}},
         "strokeDash": {"field": "series", "type": "nominal", "legend": None,
@@ -74,6 +87,7 @@ def camera_curve(chosen_label: str, ymax=None):
                     {"field": "vehicles", "title": "Vehicles per picture", "format": ".1f"}],
     }
     return {
+        **ALIGN,
         "height": 300,
         "layer": [
             {"mark": {"type": "line"}, "encoding": enc},
@@ -88,10 +102,11 @@ def rain_bars(ymax=None):
     """df columns: hour, rain_mm. ymax keeps the axis open even on dry days."""
     top = max(1.0, float(ymax or 0))
     return {
-        "height": 90,
+        **ALIGN,
+        "height": 170,
         "mark": {"type": "bar", "color": "#4f9fd6", "cornerRadiusEnd": 2},
         "encoding": {"x": _hour_ord(),
-                     "y": {"field": "rain_mm", "type": "quantitative", "title": "Rain (mm in the hour)", "scale": {"domain": [0, top]}},
+                     "y": {"field": "rain_mm", "type": "quantitative", "title": None, "scale": {"domain": [0, top]}},
                      "tooltip": [{"field": "hour", "title": "Hour"}, {"field": "rain_mm", "title": "Rain (mm)", "format": ".1f"}]},
     }
 
@@ -123,15 +138,17 @@ def mix_df(car, moto, heavy):
 
 
 def reliability_strip():
-    """df columns: hour, reliability, reason. One row of blocks."""
+    """df columns: hour, hr, reliability, reason, one (=1). One row of equal blocks, drawn as full-height bars
+    (same mark as the rain chart, which is known to render)."""
     return {
-        "height": 40,
-        "mark": {"type": "rect", "cornerRadius": 3, "stroke": "white", "strokeWidth": 2},
+        "height": 60,
+        "mark": {"type": "bar", "stroke": "white", "strokeWidth": 2, "cornerRadius": 3},
         "encoding": {
             "x": _hour_ord(),
-            "y": {"field": "row", "type": "nominal", "title": None, "axis": None},
+            "y": {"field": "one", "type": "quantitative", "scale": {"domain": [0, 1]}, "axis": None},
             "color": {"field": "reliability", "type": "nominal", "title": "Data trust",
-                      "scale": {"domain": list(RELIABILITY), "range": list(RELIABILITY.values())}, "legend": {"orient": "right"}},
+                      "scale": {"domain": list(RELIABILITY), "range": list(RELIABILITY.values())},
+                      "legend": {"orient": "top", "direction": "horizontal"}},
             "tooltip": [{"field": "hour", "title": "Hour"}, {"field": "reliability", "title": "Trust"}, {"field": "reason", "title": "Why"}],
         },
     }
@@ -175,6 +192,7 @@ def wide_to_long(tbl, value_name):
     d.index = [x.strftime("%a %d %b") for x in d.index]
     d.index.name = "day"
     out = d.reset_index().melt(id_vars="day", var_name="hour", value_name=value_name)
+    out = add_hr(out)
     return out.dropna(subset=[value_name]) if value_name == "load" else out
 
 
