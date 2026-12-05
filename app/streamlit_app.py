@@ -291,14 +291,20 @@ elif page == "Camera Explorer":
     st.markdown("**How much to trust each hour**")
     strip = ca.reliability_strip(ch_rel, cid, day).rename(columns={"reliability_reason": "reason"})
     import html as _html
+    css = ("<style>.ts{display:flex;margin:0 5px 0 45px}.tb{position:relative;flex:1;text-align:center;font-size:11px;color:#666}"
+           ".tb .bar{height:30px;margin:0 1px;border-radius:4px}.tb .tip{display:none;position:absolute;bottom:42px;left:50%;transform:translateX(-50%);"
+           "background:#fff;color:#191919;border:1px solid #bbb;border-radius:6px;padding:6px 8px;font-size:12px;width:210px;text-align:left;"
+           "box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:99}.tb:hover .tip,.tb:focus .tip{display:block}.tb{cursor:pointer;outline:none}.tb:hover .bar,.tb:focus .bar{outline:2px solid #191919}</style>")
     blocks = "".join(
-        f"<div title=\"{hhmm(h)} - {_html.escape(str(r.reliability))}: {_html.escape(str(r.reason))}\" style='flex:1;text-align:center;font-size:11px;color:#666'>"
-        f"<div style='height:30px;margin:0 1px;border-radius:4px;background:{ca.RELIABILITY_COLORS.get(r.reliability, '#9c9c9c')}'></div>{h:02d}</div>"
+        f"<div class='tb' tabindex='0' title=\"{hhmm(h)} - {_html.escape(str(r.reliability))}: {_html.escape(str(r.reason))}\">"
+        f"<div class='tip'><b>{hhmm(h)} - {_html.escape(str(r.reliability))}</b><br>{_html.escape(str(r.reason))}</div>"
+        f"<div class='bar' style='background:{ca.RELIABILITY_COLORS.get(r.reliability, '#9c9c9c')}'></div>{h:02d}</div>"
         for h, r in strip.iterrows())
-    st.markdown(f"<div style='display:flex;margin:0 5px 0 45px'>{blocks}</div>", unsafe_allow_html=True)
+    strip_html = f"{css}<div class='ts'>{blocks}</div><div style='height:34px'></div>"
+    (st.html if hasattr(st, "html") else (lambda x: st.markdown(x, unsafe_allow_html=True)))(strip_html)
     leg = " ".join(f"<span style='display:inline-block;width:12px;height:12px;border-radius:3px;background:{c}'></span> {n}&nbsp;&nbsp;" for n, c in ca.RELIABILITY_COLORS.items())
     st.markdown(f"<span style='font-size:13px'>{leg}</span>", unsafe_allow_html=True)
-    st.caption("Hover a block to see why. Night and low-light pictures, rain glare and missing pictures lower the trust.")
+    st.caption("Hover over (or tap) a block to see why. Night and low-light pictures, rain glare and missing pictures lower the trust.")
     c1, c2 = st.columns(2)
     with c1:
         st.metric("Rush-hour strength", f"{row.peak_ratio:.1f}x at {hhmm(row.peak_hour)}",
