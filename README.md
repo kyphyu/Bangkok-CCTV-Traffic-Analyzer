@@ -16,6 +16,8 @@ Course project (Data Science, Chulalongkorn). 100 BMA traffic cameras, 25-31 Aug
 | 9 | `09_hypotheses` | tests H1-H4 and writes plain verdicts, accuracy by lighting and rain |
 | 10 | `10_example_pictures` | saves a busy and a calm example picture per camera, with detection boxes, for the app |
 | 11 | `11_reliability_and_drivers` | checks data integrity, the weekend effect, label repeatability, and which road features explain differences (outputs saved) |
+| 12 | `12_data_quality_and_dictionary` | documents every column and every quality check and fix (outputs saved) |
+| 13 | `13_stuck_pictures` | finds frozen and colour-bar test-card pictures the health table misses, and removes them from the analysis (outputs saved) |
 | App | `app/streamlit_app.py` | interactive dashboard on the master tables |
 
 Data sources: BMA CCTV images (given), BMA ArcGIS camera layer (validation), OpenStreetMap Nominatim and Overpass (district, road, stations), Open-Meteo (hourly weather), our own YOLO feature extraction.
@@ -47,8 +49,10 @@ The raw image zip and the model weights (`best.pt`) are too large to host; ask t
 
 ## Key findings (see `docs/FINDINGS.md` for all numbers and limits)
 - **Rush hours are sharp:** the typical camera peaks at 1.43x its own average hour; 36 cameras peak at 17:00 and 31 at 07:00-08:00.
-- **Weekends are quieter:** about 22% less traffic (Saturday 82%, Sunday 77% of weekdays), while weekdays differ by only a few percent. Sunday was the drier day, so rain is not the cause.
-- **Motorcycles take a bigger share at rush hour:** 28.6% vs 24.1% at midday.
+- **Weekends are quieter:** about 22% less traffic (Saturday 82%, Sunday 76% of weekdays), while weekdays differ by only a few percent. Sunday was the drier day, so rain is not the cause.
+- **Motorcycles take a bigger share at rush hour:** 28.6% vs 24.4% at midday.
 - **Rain and traffic:** no clear effect (-1.5%, interval from -8.6% to +3.7%); only one week of data, so we call it unclear.
 - **Why roads differ:** more lanes goes with a bigger weekend drop (rho -0.38), but this is exploratory after correcting for 24 tests.
 - **Limits:** the detector misses about 1 vehicle in 5 and undercounts by about 9%, so we compare each camera with itself and never compare raw counts across cameras.
+
+See `docs/CRITERIA_CHECKLIST.md` for where each course requirement is covered.

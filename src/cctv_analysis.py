@@ -53,6 +53,28 @@ def flag_dropouts(ch: pd.DataFrame, rel_cut: float = 0.2, min_typical: float = 3
     return d.drop(columns=["_low", "typical"]).sort_index()
 
 
+def apply_stuck_frames(ch: pd.DataFrame, path: str | Path, min_valid: int = 4) -> pd.DataFrame:
+    """Treat frozen and test-card pictures as bad pictures.
+
+    `stuck_frames.csv` (made by notebook 13 from the picture-health table) lists, per camera-hour, how many pictures were
+    a frozen copy of the previous one or a colour-bar test card. They are subtracted from n_frames_valid, and an hour left
+    with fewer than `min_valid` pictures (the same rule as `complete`) is removed from analysis_ok.
+    Adds `n_stuck` (0 when the file is missing) and `stuck_dropped`."""
+    ch = ch.copy(); ch["n_stuck"] = 0; ch["stuck_dropped"] = False
+    path = Path(path)
+    if not path.exists():
+        return ch
+    st = pd.read_csv(path)
+    st["date"] = pd.to_datetime(st["date"]).dt.normalize()
+    ch = ch.drop(columns="n_stuck").merge(st[["camera_id", "date", "hour", "n_stuck"]], on=["camera_id", "date", "hour"], how="left")
+    ch["n_stuck"] = ch["n_stuck"].fillna(0).astype(int)
+    ch["n_frames_valid"] = (ch["n_frames_valid"] - ch["n_stuck"]).clip(lower=0)
+    low = (ch["n_stuck"] > 0) & (ch["n_frames_valid"] < min_valid)
+    ch["stuck_dropped"] = low & ch["analysis_ok"]
+    ch.loc[low, ["complete", "analysis_ok"]] = False
+    return ch
+
+
 def load_master(folder: str | Path, drop_outages: bool = True):
     """Read master_camera_hour and master_camera (csv). Returns (camera_hour, camera).
     With drop_outages=True, suspected camera dropouts are removed from analysis_ok (column `dropout` marks them)."""
@@ -72,6 +94,7 @@ def load_master(folder: str | Path, drop_outages: bool = True):
     for c in ("coord_far", "has_station_600m", "bridge_flag", "oneway_flag"):
         if c in cam:
             cam[c] = _to_bool(cam[c])
+    ch = apply_stuck_frames(ch, folder / "stuck_frames.csv")
     if drop_outages:
         ch = flag_dropouts(ch)
         ch["analysis_ok"] = ch["analysis_ok"] & ~ch["dropout"]
